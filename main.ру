@@ -10,6 +10,7 @@ from config import BOT_TOKEN, OWNER_ID, PROJECT_NAME, VERSION
 from database.db import init_db
 from handlers.menu import router as menu_router
 from handlers.bots import router as bots_router
+from services.child_runner import start_child_bots
 
 logging.basicConfig(level=logging.INFO)
 
@@ -73,7 +74,13 @@ logging.info(
     VERSION
 )
 
-await dp.start_polling(bot)
+try:
+    await asyncio.gather(
+        dp.start_polling(bot),
+        start_child_bots()
+    )
+finally:
+    await bot.session.close()
 
 if name == "main":
 asyncio.run(main())
