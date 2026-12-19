@@ -1,86 +1,93 @@
+from aiogram import Bot
 import aiosqlite
-import os
 
-from services.encryption import encrypt_token
+from services.encryption import encrypt_token, decrypt_token
 
 DB_PATH = "database/poderbot.db"
+MAX_CHILD_BOTS = 10
 
-async def init_db():
-os.makedirs("database", exist_ok=True)
+async def get_bot_info(token: str):
+bot = None
+
+try:
+    bot = Bot(token=token)
+    info = await bot.get_me()
+
+    return {
+        "id": info.id,
+        "username": info.username,
+        "name": info.first_name
+    }
+
+except Exception:
+    return None
+
+finally:
+    if bot:
+        await bot.session.close()
+
+async def add_child_bot(token: str):
+info = await get_bot_info(token)
+
+if not info:
+    return False, "❌ Токен недействителен."
 
 async with aiosqlite.connect(DB_PATH) as db:
+    cursor = await db.execute(
+        "SELECT COUNT(*) FROM child_bots WHERE active = 1"
+    )
+    count = (await cursor.fetchone())[0]
 
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS child_bots (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bot_token_encrypted TEXT NOT NULL UNIQUE,
-            bot_username TEXT,
-            bot_name TEXT,
-            active INTEGER DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+    if count >= MAX_CHILD_BOTS:
+        return False, "❌ Достигнут лимит в 10 ботов."
 
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS admins (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            telegram_id INTEGER NOT NULL,
-            bot_id INTEGER NOT NULL,
-            username TEXT,
-            role TEXT DEFAULT 'admin',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(telegram_id, bot_id)
-        )
-    """)
+    cursor = await db.execute(
+        "SELECT id FROM child_bots WHERE bot_username = ?",
+        (info["username"],)
+    )
 
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            telegram_id INTEGER NOT NULL,
-            bot_id INTEGER NOT NULL,
-            username TEXT,
-            first_name TEXT,
-            assigned_admin INTEGER,
-            tag TEXT,
-            is_blocked INTEGER DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(telegram_id, bot_id)
-        )
-    """)
+    if await cursor.fetchone():
+        return False, "⚠️ Этот бот уже подключён."
 
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bot_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            admin_id INTEGER,
-            direction TEXT NOT NULL,
-            message_type TEXT,
-            telegram_message_id INTEGER,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+    encrypted_token = encrypt_token(token)
 
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS statistics (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bot_id INTEGER NOT NULL,
-            metric TEXT NOT NULL,
-            value INTEGER DEFAULT 0,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(bot_id, metric)
-        )
-    """)
+    cursor = await db.execute("""
+        INSERT INTO child_bots
+        (bot_token_encrypted, bot_username, bot_name, active)
+        VALUES (?, ?, ?, 1)
+    """, (
+        encrypted_token,
+        info["username"],
+        info["name"]
+    ))
 
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS action_logs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bot_id INTEGER,
-            admin_id INTEGER,
-            action TEXT NOT NULL,
-            details TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+    bot_id = cursor.lastrowid
 
     await db.commit()
+
+return True, f"✅ Бот @{info['username']} подключён! ID: {bot_id}", bot_id
+
+async def get_child_bots():
+async with aiosqlite.connect(DB_PATH) as db:
+cursor = await db.execute("""
+SELECT id, bot_username, bot_name, active
+FROM child_bots
+ORDER BY id
+""")
+
+    return await cursor.fetchall()
+
+async def get_child_bot_token(bot_id: int):
+async with aiosqlite.connect(DB_PATH) as db:
+cursor = await db.execute("""
+SELECT bot_token_encrypted
+FROM child_bots
+WHERE id = ?
+""", (bot_id,))
+
+    row = await cursor.fetchone()
+
+if not row:
+    return None
+
+return decrypt_token(row[0])
