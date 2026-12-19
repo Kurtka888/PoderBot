@@ -104,14 +104,11 @@ if len(token) > 200:
 await message.answer("⏳ Проверяю токен...")
 
 try:
-    success, result = await add_child_bot(token)
+    success, result, bot_id = await add_child_bot(token)
     await message.answer(result)
 
 if success:
     await state.clear()
-
-    bots = await get_child_bots()
-    bot_id = max(bot[0] for bot in bots)
 
     await start_one_bot(bot_id)
 
