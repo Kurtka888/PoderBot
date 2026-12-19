@@ -6,7 +6,7 @@ from config import OWNER_ID
 from keyboards.bots import bots_menu
 from services.bot_manager import add_child_bot, get_child_bots
 from states.bot_states import BotStates
-
+from services.child_runner import start_one_bot
 router = Router()
 
 async def check_access(user_id: int) -> bool:
@@ -107,12 +107,18 @@ try:
     success, result = await add_child_bot(token)
     await message.answer(result)
 
-    if success:
-        await state.clear()
-        await message.answer(
-            "🤖 Управление ботами:",
-            reply_markup=bots_menu()
-        )
+if success:
+    await state.clear()
+
+    bots = await get_child_bots()
+    bot_id = max(bot[0] for bot in bots)
+
+    await start_one_bot(bot_id)
+
+    await message.answer(
+        "🤖 Управление ботами:",
+        reply_markup=bots_menu()
+    )
 
 except Exception:
     await state.clear()
