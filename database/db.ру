@@ -1,6 +1,8 @@
 import aiosqlite
 import os
 
+from services.encryption import encrypt_token
+
 DB_PATH = "database/poderbot.db"
 
 async def init_db():
@@ -11,7 +13,7 @@ async with aiosqlite.connect(DB_PATH) as db:
     await db.execute("""
         CREATE TABLE IF NOT EXISTS child_bots (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bot_token TEXT NOT NULL UNIQUE,
+            bot_token_encrypted TEXT NOT NULL UNIQUE,
             bot_username TEXT,
             bot_name TEXT,
             active INTEGER DEFAULT 1,
@@ -23,9 +25,11 @@ async with aiosqlite.connect(DB_PATH) as db:
         CREATE TABLE IF NOT EXISTS admins (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             telegram_id INTEGER NOT NULL,
+            bot_id INTEGER NOT NULL,
             username TEXT,
             role TEXT DEFAULT 'admin',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(telegram_id, bot_id)
         )
     """)
 
@@ -37,6 +41,7 @@ async with aiosqlite.connect(DB_PATH) as db:
             username TEXT,
             first_name TEXT,
             assigned_admin INTEGER,
+            tag TEXT,
             is_blocked INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(telegram_id, bot_id)
@@ -51,6 +56,7 @@ async with aiosqlite.connect(DB_PATH) as db:
             admin_id INTEGER,
             direction TEXT NOT NULL,
             message_type TEXT,
+            telegram_message_id INTEGER,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -66,4 +72,15 @@ async with aiosqlite.connect(DB_PATH) as db:
         )
     """)
 
-    await db.commit()
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS action_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bot_id INTEGER,
+            admin_id INTEGER,
+            action TEXT NOT NULL,
+            details TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    await db.commit() 
