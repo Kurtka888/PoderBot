@@ -10,7 +10,10 @@ from config import BOT_TOKEN, OWNER_ID, PROJECT_NAME, VERSION
 from database.db import init_db
 from handlers.menu import router as menu_router
 from handlers.bots import router as bots_router
-from services.child_runner import start_child_bots
+from services.child_runner import (
+start_child_bots,
+stop_all_bots
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -75,11 +78,12 @@ logging.info(
 )
 
 try:
-    await asyncio.gather(
-        dp.start_polling(bot),
-        start_child_bots()
-    )
+    await start_child_bots()
+    await dp.start_polling(bot)
+
 finally:
+    logging.info("Остановка дочерних ботов...")
+    await stop_all_bots()
     await bot.session.close()
 
 if name == "main":
