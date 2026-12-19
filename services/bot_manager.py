@@ -30,7 +30,7 @@ async def add_child_bot(token: str):
 info = await get_bot_info(token)
 
 if not info:
-    return False, "❌ Токен недействителен."
+    return False, "❌ Токен недействителен.", None
 
 async with aiosqlite.connect(DB_PATH) as db:
     cursor = await db.execute(
@@ -39,7 +39,7 @@ async with aiosqlite.connect(DB_PATH) as db:
     count = (await cursor.fetchone())[0]
 
     if count >= MAX_CHILD_BOTS:
-        return False, "❌ Достигнут лимит в 10 ботов."
+        return False, "❌ Достигнут лимит в 10 ботов.", None
 
     cursor = await db.execute(
         "SELECT id FROM child_bots WHERE bot_username = ?",
@@ -47,7 +47,7 @@ async with aiosqlite.connect(DB_PATH) as db:
     )
 
     if await cursor.fetchone():
-        return False, "⚠️ Этот бот уже подключён."
+        return False, "⚠️ Этот бот уже подключён.", None
 
     encrypted_token = encrypt_token(token)
 
@@ -65,7 +65,11 @@ async with aiosqlite.connect(DB_PATH) as db:
 
     await db.commit()
 
-return True, f"✅ Бот @{info['username']} подключён! ID: {bot_id}", bot_id
+return (
+    True,
+    f"✅ Бот @{info['username']} подключён! ID: {bot_id}",
+    bot_id
+)
 
 async def get_child_bots():
 async with aiosqlite.connect(DB_PATH) as db:
