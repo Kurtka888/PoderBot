@@ -74,7 +74,10 @@ await callback.message.answer(
 )
 await callback.answer()
 
-@router.message(BotStates.waiting_for_token)
+@router.message(
+    BotStates.waiting_for_token,
+    F.text != "/cancel"
+)
 async def receive_bot_token(
 message: Message,
 state: FSMContext
