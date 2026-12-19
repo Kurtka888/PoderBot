@@ -11,6 +11,8 @@ get_child_bot_token
 
 logger = logging.getLogger(name)
 
+running_bots = {}
+
 async def run_child_bot(bot_id: int, token: str):
 bot = Bot(token=token)
 dp = Dispatcher()
@@ -21,7 +23,7 @@ try:
     info = await bot.get_me()
 
     logger.info(
-        "Запущен дочерний бот @%s (ID: %s)",
+        "Запущен @%s (ID: %s)",
         info.username,
         bot_id
     )
@@ -31,45 +33,54 @@ try:
         handle_signals=False
     )
 
+except asyncio.CancelledError:
+    logger.info("Остановка бота ID %s", bot_id)
+    raise
+
 except Exception:
     logger.exception(
-        "Ошибка работы дочернего бота ID %s",
+        "Ошибка работы бота ID %s",
         bot_id
     )
 
 finally:
     await bot.session.close()
 
+async def start_one_bot(bot_id: int):
+if bot_id in running_bots:
+return
+
+token = await get_child_bot_token(bot_id)
+
+if not token:
+    logger.error("Нет токена бота ID %s", bot_id)
+    return
+
+task = asyncio.create_task(
+    run_child_bot(bot_id, token)
+)
+
+running_bots[bot_id] = task
+
+def cleanup(completed_task):
+    running_bots.pop(bot_id, None)
+
+task.add_done_callback(cleanup)
+
+async def stop_one_bot(bot_id: int):
+task = running_bots.get(bot_id)
+
+if task:
+    task.cancel()
+
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+
 async def start_child_bots():
 bots = await get_child_bots()
 
-tasks = []
-
 for bot_id, username, name, active in bots:
-    if not active:
-        continue
-
-    try:
-        token = await get_child_bot_token(bot_id)
-
-        if not token:
-            logger.error(
-                "Не найден токен дочернего бота ID %s",
-                bot_id
-            )
-            continue
-
-        tasks.append(
-            asyncio.create_task(
-                run_child_bot(bot_id, token)
-            )
-        )
-
-    except Exception:
-        logger.exception(
-            "Не удалось подготовить бота ID %s",
-            bot_id
-        )
-
-if tasks:
-    await asyncio.gather(*tasks)
+    if active:
+        await start_one_bot(bot_id)
