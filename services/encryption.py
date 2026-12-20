@@ -1,4 +1,5 @@
 import os
+
 from cryptography.fernet import Fernet, InvalidToken
 
 def get_cipher():
@@ -13,7 +14,10 @@ return Fernet(key.encode())
 
 def encrypt_token(token: str) -> str:
 cipher = get_cipher()
-return cipher.encrypt(token.encode()).decode()
+
+return cipher.encrypt(
+    token.encode()
+).decode()
 
 def decrypt_token(encrypted_token: str) -> str:
 cipher = get_cipher()
@@ -22,5 +26,8 @@ try:
     return cipher.decrypt(
         encrypted_token.encode()
     ).decode()
+
 except InvalidToken:
-    raise ValueError("Не удалось расшифровать токен.")
+    raise ValueError(
+        "Не удалось расшифровать токен."
+    )
