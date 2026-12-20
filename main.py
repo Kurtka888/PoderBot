@@ -17,6 +17,8 @@ stop_all_bots
 
 logging.basicConfig(level=logging.INFO)
 
+logger = logging.getLogger(name)
+
 router = Router()
 
 def main_menu():
@@ -82,7 +84,7 @@ try:
     await dp.start_polling(bot)
 
 finally:
-    logging.info("Остановка дочерних ботов...")
+    logger.info("Остановка дочерних ботов...")
     await stop_all_bots()
     await bot.session.close()
 
