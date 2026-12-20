@@ -12,6 +12,7 @@ from handlers.menu import router as menu_router
 from handlers.bots import router as bots_router
 from services.child_runner import start_child_bots, stop_all_bots
 from handlers.admins import router as admins_router
+from handlers.requests import router as requests_router
 
 
 logging.basicConfig(level=logging.INFO)
@@ -75,6 +76,7 @@ async def main():
     dp.include_router(bots_router)
     dp.include_router(menu_router)
     dp.include_router(admins_router)
+    dp.include_router(requests_router)
     
     logger.info(
         "Запуск %s версии %s",
