@@ -2,9 +2,8 @@ from html import escape
 from aiogram import Router
 from aiogram.types import Message
 import aiosqlite
-
 from config import DB_PATH
-
+from keyboards.requests import request_keyboard
 
 def create_child_router(bot_id: int):
     router = Router()
@@ -139,7 +138,8 @@ def create_child_router(bot_id: int):
                     await message.bot.send_message(
                         chat_id=admin_id,
                         text=admin_text,
-                        parse_mode="HTML"
+                        parse_mode="HTML",
+                        reply_markup=request_keyboard(user_id)
                     )
 
                     await message.bot.copy_message(
