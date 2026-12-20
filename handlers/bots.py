@@ -1,3 +1,5 @@
+from html import escape
+
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
@@ -7,6 +9,7 @@ from keyboards.bots import bots_menu
 from services.bot_manager import add_child_bot, get_child_bots
 from states.bot_states import BotStates
 from services.child_runner import start_one_bot
+
 router = Router()
 
 async def check_access(user_id: int) -> bool:
@@ -23,6 +26,7 @@ await callback.message.edit_text(
     reply_markup=bots_menu(),
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.callback_query(F.data == "list_bots")
@@ -40,10 +44,11 @@ else:
 
     for bot_id, username, name, active in bots:
         status = "🟢 Активен" if active else "🔴 Отключён"
+
         text += (
             f"ID: {bot_id}\n"
-            f"Название: {name}\n"
-            f"Username: @{username}\n"
+            f"Название: {escape(name or 'Без названия')}\n"
+            f"Username: @{escape(username or 'unknown')}\n"
             f"Статус: {status}\n\n"
         )
 
@@ -52,6 +57,7 @@ await callback.message.edit_text(
     reply_markup=bots_menu(),
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.callback_query(F.data == "add_bot")
@@ -72,11 +78,12 @@ await callback.message.answer(
     "⚠️ Не отправляйте токен в другие чаты.",
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.message(
-    BotStates.waiting_for_token,
-    F.text != "/cancel"
+BotStates.waiting_for_token,
+F.text != "/cancel"
 )
 async def receive_bot_token(
 message: Message,
@@ -105,20 +112,22 @@ await message.answer("⏳ Проверяю токен...")
 
 try:
     success, result, bot_id = await add_child_bot(token)
+
     await message.answer(result)
 
-if success:
-    await state.clear()
+    if success:
+        await state.clear()
 
-    await start_one_bot(bot_id)
+        await start_one_bot(bot_id)
 
-    await message.answer(
-        "🤖 Управление ботами:",
-        reply_markup=bots_menu()
-    )
+        await message.answer(
+            "🤖 Управление ботами:",
+            reply_markup=bots_menu()
+        )
 
 except Exception:
     await state.clear()
+
     await message.answer(
         "❌ Не удалось добавить бота. "
         "Проверьте настройки шифрования и повторите попытку."
@@ -136,13 +145,17 @@ if await state.get_state() is None:
     return
 
 await state.clear()
+
 await message.answer(
     "❎ Добавление бота отменено.",
     reply_markup=bots_menu()
 )
 
 @router.callback_query(F.data == "back_main")
-async def back_main(callback: CallbackQuery, state: FSMContext):
+async def back_main(
+callback: CallbackQuery,
+state: FSMContext
+):
 if not await check_access(callback.from_user.id):
 await callback.answer("⛔ Нет доступа!", show_alert=True)
 return
@@ -156,4 +169,5 @@ await callback.message.edit_text(
     reply_markup=main_menu(),
     parse_mode="HTML"
 )
+
 await callback.answer()
