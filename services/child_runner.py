@@ -50,13 +50,18 @@ finally:
         await bot.session.close()
 
 async def start_one_bot(bot_id: int):
-if bot_id in running_bots:
-return
+existing_task = running_bots.get(bot_id)
+
+if existing_task and not existing_task.done():
+    return
 
 token = await get_child_bot_token(bot_id)
 
 if not token:
-    logger.error("Нет токена бота ID %s", bot_id)
+    logger.error(
+        "Не найден токен бота ID %s",
+        bot_id
+    )
     return
 
 task = asyncio.create_task(
@@ -66,19 +71,8 @@ task = asyncio.create_task(
 running_bots[bot_id] = task
 
 def cleanup(completed_task):
-    running_bots.pop(bot_id, None)
-
-    if completed_task.cancelled():
-        return
-
-    error = completed_task.exception()
-
-    if error:
-        logger.error(
-            "Задача бота ID %s завершилась с ошибкой: %s",
-            bot_id,
-            error
-        )
+    if running_bots.get(bot_id) is completed_task:
+        running_bots.pop(bot_id, None)
 
 task.add_done_callback(cleanup)
 
@@ -96,8 +90,10 @@ if task:
 async def stop_all_bots():
 bot_ids = list(running_bots.keys())
 
-for bot_id in bot_ids:
-    await stop_one_bot(bot_id)
+await asyncio.gather(
+    *(stop_one_bot(bot_id) for bot_id in bot_ids),
+    return_exceptions=True
+)
 
 async def start_child_bots():
 bots = await get_child_bots()
