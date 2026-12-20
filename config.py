@@ -1,23 +1,29 @@
 import os
+
 from dotenv import load_dotenv
 
-# Загрузка переменных окружения
+
 load_dotenv()
 
-# Токен главного бота
+
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-# ID владельца платформы
-OWNER_ID = os.getenv("OWNER_ID")
+OWNER_ID_RAW = os.getenv("OWNER_ID")
 
-if OWNER_ID:
-    OWNER_ID = int(OWNER_ID)
+if OWNER_ID_RAW:
+    try:
+        OWNER_ID = int(OWNER_ID_RAW)
+    except ValueError as error:
+        raise RuntimeError(
+            "OWNER_ID должен содержать только цифры."
+        ) from error
+else:
+    OWNER_ID = None
 
-# Максимальное количество дочерних ботов
+
+PROJECT_NAME = "PoderBot"
+VERSION = "0.1.0"
+
 MAX_CHILD_BOTS = 10
 
-# Название платформы
-PROJECT_NAME = "PoderBot"
-
-# Версия
-VERSION = "0.1.0"
+DB_PATH = "database/poderbot.db"
