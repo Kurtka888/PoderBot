@@ -5,7 +5,7 @@ from config import OWNER_ID
 
 router = Router()
 
-async def check_access(callback: CallbackQuery):
+async def check_access(callback: CallbackQuery) -> bool:
 if OWNER_ID is None or callback.from_user.id != OWNER_ID:
 await callback.answer(
 "⛔ У вас нет доступа!",
@@ -14,19 +14,6 @@ show_alert=True
 return False
 
 return True
-
-@router.callback_query(F.data == "my_bots")
-async def my_bots_handler(callback: CallbackQuery):
-if not await check_access(callback):
-return
-
-await callback.message.edit_text(
-    "🤖 <b>Мои боты</b>\n\n"
-    "Здесь будет список подключённых ботов.\n"
-    "Максимальное количество: 10.",
-    parse_mode="HTML"
-)
-await callback.answer()
 
 @router.callback_query(F.data == "statistics")
 async def statistics_handler(callback: CallbackQuery):
@@ -38,6 +25,7 @@ await callback.message.edit_text(
     "Здесь будет отображаться статистика платформы.",
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.callback_query(F.data == "admins")
@@ -50,6 +38,7 @@ await callback.message.edit_text(
     "Здесь будет управление администраторами.",
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.callback_query(F.data == "requests")
@@ -62,6 +51,7 @@ await callback.message.edit_text(
     "Здесь будут отображаться обращения пользователей.",
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.callback_query(F.data == "settings")
@@ -74,6 +64,7 @@ await callback.message.edit_text(
     "Здесь будут настройки PoderBot.",
     parse_mode="HTML"
 )
+
 await callback.answer()
 
 @router.callback_query(F.data == "logs")
@@ -86,4 +77,5 @@ await callback.message.edit_text(
     "Здесь будет история действий администраторов.",
     parse_mode="HTML"
 )
+
 await callback.answer()
