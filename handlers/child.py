@@ -1,3 +1,4 @@
+from html import escape
 from aiogram import Router
 from aiogram.types import Message
 import aiosqlite
@@ -103,8 +104,56 @@ def create_child_router(bot_id: int):
                 file_id
             ))
 
+                    cursor = await db.execute(
+            """
+            SELECT telegram_id
+            FROM admins
+            WHERE bot_id = ?
+            """,
+            (bot_id,)
+        )
+
+        admins = await cursor.fetchall()
             await db.commit()
 
+            user = message.from_user
+
+            username = (
+                f"@{user.username}"
+                if user.username
+                else "не указан"
+            )
+
+            admin_text = (
+                "📩 <b>Новое обращение!</b>\n\n"
+                f"🤖 ID бота: <code>{bot_id}</code>\n"
+                f"👤 Пользователь: {escape(user.full_name)}\n"
+                f"🔗 Username: {escape(username)}\n"
+                f"🆔 Telegram ID: <code>{user.id}</code>\n"
+            )
+
+            for admin in admins:
+                admin_id = admin[0]
+
+                try:
+                    await message.bot.send_message(
+                        chat_id=admin_id,
+                        text=admin_text,
+                        parse_mode="HTML"
+                    )
+
+                    await message.bot.copy_message(
+                        chat_id=admin_id,
+                        from_chat_id=message.chat.id,
+                        message_id=message.message_id
+                    )
+
+                except Exception:
+                    logger.exception(
+                        "Не удалось отправить обращение "
+                        "администратору %s",
+                        admin_id
+                    )        
         await message.answer(
             "✅ Ваше сообщение получено!\n"
             "Ожидайте ответа администратора."
