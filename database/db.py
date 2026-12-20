@@ -48,6 +48,21 @@ async def init_db():
             )
         """)
 
+                # Проверяем наличие поля ответственного администратора
+        cursor = await db.execute(
+            "PRAGMA table_info(users)"
+        )
+
+        columns = {
+            row[1] for row in await cursor.fetchall()
+        }
+
+        if "assigned_admin_id" not in columns:
+            await db.execute("""
+                ALTER TABLE users
+                ADD COLUMN assigned_admin_id INTEGER
+            """)
+        
         await db.execute("""
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
