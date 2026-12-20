@@ -16,7 +16,6 @@ stop_all_bots
 )
 
 logging.basicConfig(level=logging.INFO)
-
 logger = logging.getLogger(name)
 
 router = Router()
@@ -63,7 +62,7 @@ async def main():
 if not BOT_TOKEN:
 raise RuntimeError("Не задан BOT_TOKEN!")
 
-logging.info("Инициализация базы данных...")
+logger.info("Инициализация базы данных...")
 await init_db()
 
 bot = Bot(token=BOT_TOKEN)
@@ -73,7 +72,7 @@ dp.include_router(router)
 dp.include_router(bots_router)
 dp.include_router(menu_router)
 
-logging.info(
+logger.info(
     "Запуск %s версии %s",
     PROJECT_NAME,
     VERSION
@@ -81,10 +80,15 @@ logging.info(
 
 try:
     await start_child_bots()
-    await dp.start_polling(bot)
+
+    await dp.start_polling(
+        bot,
+        close_bot_session=False
+    )
 
 finally:
     logger.info("Остановка дочерних ботов...")
+
     await stop_all_bots()
     await bot.session.close()
 
