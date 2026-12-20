@@ -57,9 +57,33 @@ async def init_db():
                 direction TEXT NOT NULL,
                 message_type TEXT,
                 telegram_message_id INTEGER,
+                message_text TEXT,
+                caption TEXT,
+                file_id TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+
+        # Обновление структуры старой базы данных
+        cursor = await db.execute(
+            "PRAGMA table_info(messages)"
+        )
+        columns = {
+            row[1] for row in await cursor.fetchall()
+        }
+
+        new_columns = {
+            "message_text": "TEXT",
+            "caption": "TEXT",
+            "file_id": "TEXT"
+        }
+
+        for column, column_type in new_columns.items():
+            if column not in columns:
+                await db.execute(
+                    f"ALTER TABLE messages ADD COLUMN "
+                    f"{column} {column_type}"
+                ) 
 
         await db.execute("""
             CREATE TABLE IF NOT EXISTS statistics (
