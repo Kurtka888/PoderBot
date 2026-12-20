@@ -8,7 +8,7 @@ from services.bot_manager import (
     get_child_bots,
     get_child_bot_token
 )
-
+from handlers.requests import router as requests_router
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +23,7 @@ async def run_child_bot(bot_id: int, token: str):
         dp = Dispatcher()
 
         dp.include_router(create_child_router(bot_id))
+        dp.include_router(requests_router)
 
         info = await bot.get_me()
 
