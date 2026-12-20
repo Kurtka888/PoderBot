@@ -2,32 +2,50 @@ import os
 
 from cryptography.fernet import Fernet, InvalidToken
 
+
 def get_cipher():
-key = os.getenv("BOT_TOKEN_ENCRYPTION_KEY")
+    key = os.getenv("BOT_TOKEN_ENCRYPTION_KEY")
 
-if not key:
-    raise RuntimeError(
-        "Не задан ключ BOT_TOKEN_ENCRYPTION_KEY!"
-    )
+    if not key:
+        raise RuntimeError(
+            "Не задан BOT_TOKEN_ENCRYPTION_KEY!"
+        )
 
-return Fernet(key.encode())
+    try:
+        return Fernet(key.encode())
+
+    except Exception as error:
+        raise RuntimeError(
+            "Некорректный ключ шифрования!"
+        ) from error
+
 
 def encrypt_token(token: str) -> str:
-cipher = get_cipher()
+    if not token:
+        raise ValueError("Нельзя зашифровать пустой токен.")
 
-return cipher.encrypt(
-    token.encode()
-).decode()
+    cipher = get_cipher()
+
+    encrypted = cipher.encrypt(token.encode())
+
+    return encrypted.decode()
+
 
 def decrypt_token(encrypted_token: str) -> str:
-cipher = get_cipher()
+    if not encrypted_token:
+        raise ValueError("Передан пустой зашифрованный токен.")
 
-try:
-    return cipher.decrypt(
-        encrypted_token.encode()
-    ).decode()
+    cipher = get_cipher()
 
-except InvalidToken:
-    raise ValueError(
-        "Не удалось расшифровать токен."
-    )
+    try:
+        decrypted = cipher.decrypt(
+            encrypted_token.encode()
+        )
+
+        return decrypted.decode()
+
+    except InvalidToken as error:
+        raise ValueError(
+            "Не удалось расшифровать токен. "
+            "Проверьте ключ шифрования."
+        ) from error
